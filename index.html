@@ -18,7 +18,7 @@ dl{display:grid;grid-template-columns:150px 1fr;gap:6px 14px}dt{color:var(--mu)}
 </style></head><body>
 <header><h1>Pace IT records</h1><nav id="nav"></nav></header><main>
 <details id="set"><summary>Connection settings</summary><p><input id="host" placeholder="http://192.168.1.20:4000" aria-label="Server address" size="32"> <input id="key" type="password" placeholder="API key" aria-label="API key" size="32"> <button id="save">Save and update</button></p></details>
-<p class="top"><span id="st" role="status"></span><button id="up">Update now</button></p>
+<p class="top"><span id="st" role="status"></span><button id="up">Update records</button><button id="app">Check for app update</button></p>
 <div id="bar"><input id="q" type="search" placeholder="Search name, EDC, phone, MAC, serial…" aria-label="Search"><span id="f"></span></div>
 <p id="n"></p><div class="w"><table id="t"></table></div><p><button id="p">Previous</button> <span id="pg"></span> <button id="x">Next</button></p></main><dialog id="d"></dialog><script>
 const $=s=>document.querySelector(s);
@@ -62,4 +62,17 @@ $('#p').onclick=()=>{page--;draw()};$('#x').onclick=()=>{page++;draw()};$('#up')
 $('#save').onclick=async()=>{let h=$('#host').value.trim().replace(/\/+$/,'');if(h&&!/^https?:\/\//.test(h))h='http://'+h;cfg={host:h,key:$('#key').value.trim()};$('#host').value=h;try{await store('cfg',cfg)}catch(e){}$('#set').open=false;update()};
 (async()=>{options();try{cfg=await store('cfg')||{};const s=await store('data');if(s){at=s.at;load(s.d)}}catch(e){}
 $('#host').value=cfg.host||'';$('#key').value=cfg.key||'';update();setInterval(update,300000);addEventListener('online',update)})();
+
+$('#app').onclick=async()=>{const b=$('#app');b.disabled=true;b.textContent='Checking…';
+const get=async(u,h)=>{const r=await fetch(u,{headers:h,cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw 0;return r.text()};
+try{let t;try{t=await get('https://api.github.com/repos/null-voldemort/records/contents/index.html?ref=main',{Accept:'application/vnd.github.raw+json'})}
+catch(e){t=await get('https://raw.githubusercontent.com/null-voldemort/records/main/index.html')}
+if(!t.includes('paceit-viewer')||!t.trim().endsWith('</html>'))throw 0;
+const db=await new Promise((ok,no)=>{const r=indexedDB.open('paceit-launcher',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const run=(m,f)=>new Promise((ok,no)=>{const x=db.transaction('s',m),r=f(x.objectStore('s'));x.oncomplete=()=>ok(r.result);x.onerror=()=>no(x.error)});
+if(await run('readonly',o=>o.get('page'))===t)b.textContent='You have the latest version';
+else{await run('readwrite',o=>o.put(t,'page'));return location.reload()}}
+catch(e){b.textContent='Could not check. Try again when online'}b.disabled=false};
+// an earlier launcher adds its own copy of this button
+setTimeout(()=>document.querySelectorAll('body>button').forEach(x=>x.textContent=='Check for app update'&&x.remove()));
 </script></body></html>
