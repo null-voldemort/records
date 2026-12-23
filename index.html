@@ -2,7 +2,10 @@
 :root{color-scheme:light;--bg:#fff;--al:#f2f3f9;--fg:#181b33;--mu:#575d7a;--ln:#d9dbe8;--ac:#3b3fb6;--on:#fff}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#14151f;--al:#1d1f2d;--fg:#ececf7;--mu:#a5a9c4;--ln:#32354a;--ac:#9ea2ff;--on:#14151f}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#14151f;--al:#1d1f2d;--fg:#ececf7;--mu:#a5a9c4;--ln:#32354a;--ac:#9ea2ff;--on:#14151f}
-#pad textarea{display:block;width:100%;height:55vh;margin:8px 0;padding:10px;font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--ln);border-radius:6px}
+#pad{width:min(860px,96vw)}.nb{display:grid;grid-template-columns:190px minmax(0,1fr);gap:10px}aside{display:flex;flex-direction:column;gap:8px}
+#list{overflow:auto;height:50vh}#list button{display:block;width:100%;text-align:left;border:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#list [aria-current]{background:var(--ac);color:var(--on)}
+#pad textarea{display:block;width:100%;height:55vh;margin-bottom:8px;padding:10px;font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--ln);border-radius:6px}
+@media(max-width:600px){.nb{display:block}#list{height:20vh}#pad textarea{height:35vh}}
 *{box-sizing:border-box}html,body{height:100%}body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,"Noto Sans Bengali",sans-serif}
 button,input,select{font:inherit;padding:5px 10px;border:1px solid var(--ln);border-radius:6px;background:var(--bg);color:var(--fg)}
 button{cursor:pointer}button:disabled{opacity:.4}:focus-visible{outline:2px solid var(--ac)}
@@ -22,7 +25,8 @@ dl{display:grid;grid-template-columns:140px 1fr;gap:5px 12px}dt{color:var(--mu)}
 <div class="w"><table id="t"></table></div>
 <footer><span id="n"></span><span id="st" role="status"></span><button id="p">Previous</button><span id="pg"></span><button id="x">Next</button></footer>
 <dialog id="d"></dialog>
-<dialog id="pad"><button id="x3" aria-label="Close notes" style="float:right">✕</button><h2>Notes</h2><textarea id="memo" aria-label="Notes" placeholder="Write here…"></textarea><small id="ns">Saved on this computer only.</small></dialog>
+<dialog id="pad"><button id="x3" aria-label="Close notes" style="float:right">✕</button><h2>Notes</h2>
+<div class="nb"><aside><button id="new">+ New note</button><div id="list"></div></aside><div><textarea id="memo" aria-label="Note text" placeholder="The first line becomes the note’s name"></textarea><small id="ns"></small> <button id="del">Delete note</button></div></div></dialog>
 <dialog id="set"><button id="x2" aria-label="Close settings" style="float:right">✕</button><h2>Settings</h2><label>Server address<input id="host" placeholder="http://192.168.1.20:4000"></label><label>API key<input id="key" type="password"></label>
 <p><button id="save">Save and update</button><button id="app">Check for app update</button><button id="shut">Close</button></p></dialog>
 <script>
@@ -73,8 +77,16 @@ $('#t').onclick=e=>{const t=e.target.closest('tr[data-i]');t&&detail(rows[t.data
 $('#p').onclick=()=>{page--;draw()};$('#x').onclick=()=>{page++;draw()};$('#up').onclick=update;
 const root=document.documentElement;try{root.dataset.theme=localStorage.getItem('theme')||''}catch(e){}
 $('#theme').onclick=()=>{const dark=root.dataset.theme?root.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;root.dataset.theme=dark?'light':'dark';try{localStorage.setItem('theme',root.dataset.theme)}catch(e){}};
-$('#note').onclick=async()=>{const m=$('#memo');try{m.value=await store('notes')||'';m.disabled=false}catch(e){m.disabled=true;$('#ns').textContent='Notes cannot be saved in this browser.'}$('#pad').showModal()};
-$('#memo').oninput=()=>store('notes',$('#memo').value).then(()=>$('#ns').textContent='Saved on this computer only.',()=>$('#ns').textContent='Could not save.');
+let notes=[],cur=0,armed=false;
+const title=t=>t.trim().split('\n')[0].slice(0,40)||'Untitled note';
+const keep=()=>store('notes-list',notes).then(()=>$('#ns').textContent='Saved.',()=>$('#ns').textContent='Could not save.');
+function listNotes(){$('#list').innerHTML=notes.map((n,i)=>'<button data-n="'+i+'"'+(i==cur?' aria-current="true"':'')+'>'+esc(title(n))+'</button>').join('')}
+function openNote(i){cur=i;armed=false;$('#del').textContent='Delete note';$('#memo').value=notes[i];listNotes()}
+$('#note').onclick=async()=>{try{notes=await store('notes-list')||[await store('notes')||''];$('#ns').textContent=''}catch(e){notes=[''];$('#ns').textContent='Notes cannot be saved in this browser.'}openNote(0);$('#pad').showModal()};
+$('#list').onclick=e=>{const b=e.target.closest('[data-n]');if(b)openNote(+b.dataset.n)};
+$('#new').onclick=()=>{notes.unshift('');openNote(0);keep();$('#memo').focus()};
+$('#memo').oninput=()=>{notes[cur]=$('#memo').value;listNotes();keep()};
+$('#del').onclick=()=>{if(!armed){armed=true;$('#del').textContent='Click again to delete';return}notes.splice(cur,1);if(!notes.length)notes=[''];openNote(0);keep()};
 $('#x3').onclick=()=>$('#pad').close();$('#gear').onclick=()=>$('#set').showModal();$('#shut').onclick=$('#x2').onclick=()=>$('#set').close();for(const d of [$('#set'),$('#d'),$('#pad')])d.onclick=e=>{if(e.target===d)d.close()};
 $('#save').onclick=async()=>{let h=$('#host').value.trim().replace(/\/+$/,'');if(h&&!/^https?:\/\//.test(h))h='http://'+h;cfg={host:h,key:$('#key').value.trim()};$('#host').value=h;try{await store('cfg',cfg)}catch(e){}$('#set').close();update()};
 (async()=>{options();try{cfg=await store('cfg')||{};const s=await store('data');if(s){at=s.at;load(s.d)}}catch(e){}
