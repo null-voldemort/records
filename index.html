@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pace IT records</title><style>
+:root{color-scheme:light;--bg:#fff;--fg:#17212b;--mu:#5d6b78;--ln:#d5dde4;--hd:#0f5c63;--hf:#fff;--al:#f3f7f8}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12191f;--fg:#e6edf2;--mu:#9aabb8;--ln:#2e3b45;--hd:#0b454b;--al:#192229}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,"Noto Sans Bengali",sans-serif}
+header{background:var(--hd);color:var(--hf);padding:12px 16px}h1{font-size:20px;margin:0 0 8px}
+nav{display:flex;gap:6px;flex-wrap:wrap}button,input,select{font:inherit;padding:7px 11px;border:1px solid var(--ln);border-radius:4px;background:var(--bg);color:var(--fg)}
+button{cursor:pointer}nav button[aria-current]{background:var(--fg);color:var(--bg);font-weight:600}
+main{padding:12px 16px}#bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#q{flex:1 1 260px}select{max-width:220px}
+.w{overflow:auto;margin:10px 0}table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--ln);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--al);white-space:nowrap}tbody tr{cursor:pointer}tbody tr:nth-child(even){background:var(--al)}tbody tr:hover,tbody tr:focus{outline:2px solid var(--hd)}
+dialog{width:min(720px,95vw);max-height:90vh;background:var(--bg);color:var(--fg);border:1px solid var(--ln);border-radius:6px}
+dt{color:var(--mu);font-size:13px;margin-top:8px}dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}dd img{max-width:180px}a{color:inherit}
+</style></head><body>
+<header><h1>Pace IT records</h1><nav id="nav"></nav></header><main>
+<details id="set"><summary>Connection settings</summary><p><input id="host" placeholder="http://192.168.1.20:4000" aria-label="Server address" size="32"> <input id="key" type="password" placeholder="API key" aria-label="API key" size="32"> <button id="save">Save and update</button></p></details>
+<p><span id="st" role="status"></span> <button id="up">Update now</button></p>
+<div id="bar"><input id="q" type="search" placeholder="Search name, EDC, phone, MAC, serial…" aria-label="Search"><span id="f"></span></div>
+<p id="n"></p><div class="w"><table id="t"></table></div><p><button id="p">Previous</button> <span id="pg"></span> <button id="x">Next</button></p></main><dialog id="d"></dialog><script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s).toLowerCase().replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c));
+const lab=k=>{k=k.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase();return k[0].toUpperCase()+k.slice(1)};
+const fmt=v=>typeof v=='object'?(Array.isArray(v)?v.join(', '):JSON.stringify(v)):/^\d{4}-\d\d-\d\dT/.test(v)?new Date(v).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):v;
+const V=[['Connections','logs','logNo edcNo customerName upazila status foremanName date','upazila status category foremanName'],
+['All institutes','targets','edc name upazila category connection','upazila category connection'],
+['Foremen','foremen','name area phone','area'],
+['Approvals','approvals','logNo customer kind action status requestedBy','kind status'],
+['Recent activity','activity','at by action customer detail','by action']];
+let D={},v=0,page=0,rows=[],F={},busy=false;
+const idb=new Promise((ok,no)=>{const r=indexedDB.open('paceit-viewer',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const store=async(k,val)=>{const db=await idb;return new Promise((ok,no)=>{const t=db.transaction('s','readwrite'),r=val===undefined?t.objectStore('s').get(k):t.objectStore('s').put(val,k);t.oncomplete=()=>ok(r.result);t.onerror=()=>no(t.error)})};
+let cfg={},at=null;
+const status=m=>$('#st').textContent=m+(at?' Saved copy from '+new Date(at).toLocaleString('en-GB')+'.':' No saved data yet.');
+function load(d){const live=new Set(d.logs.map(l=>String(l.edcNo)));
+for(const t of d.targets){t.connection=live.has(String(t.edc))?'In connections':'Not yet';for(const g of d.tags)if(String(g.edc)==String(t.edc))t[g.kind]=[g.foremanName,g.taggedOn,g.stage,g.note].filter(Boolean).join(', ')}
+for(const a of V)for(const r of d[a[1]])r._s=norm(Object.values(r).filter(x=>!String(x).startsWith('data:')).map(x=>JSON.stringify(x)).join(' '));
+D=d;options();filter()}
+async function update(){if(busy)return;if(!cfg.host||!cfg.key){$('#set').open=true;return status('Enter the server address and API key.')}
+busy=true;status('Updating…');
+try{const r=await fetch(cfg.host+'/api/viewer/data',{headers:{Authorization:'Bearer '+cfg.key},signal:AbortSignal.timeout(60000)});
+if(r.status==401)status('The API key was refused.');else if(!r.ok)status('The server answered with error '+r.status+'.');
+else{const d=await r.json();at=Date.now();load(d);status('Up to date.');await store('data',{d:await r_copy(d),at})}}
+catch(e){status('Cannot reach the server.')}busy=false}
+const r_copy=async d=>JSON.parse(JSON.stringify(d,(k,x)=>k=='_s'?undefined:x));
+function options(){$('#nav').innerHTML=V.map((a,i)=>'<button data-v="'+i+'"'+(i==v?' aria-current="page"':'')+'>'+a[0]+' ('+(D[a[1]]||[]).length+')</button>').join('');
+$('#f').innerHTML=V[v][3].split(' ').map(k=>'<select data-k="'+k+'" aria-label="'+lab(k)+'"><option value="">'+lab(k)+': all</option>'+[...new Set((D[V[v][1]]||[]).map(r=>String(r[k]??'')).filter(Boolean))].sort().map(x=>'<option'+(F[k]==x?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>').join(' ')}
+function filter(keep){const q=norm($('#q').value).split(/\s+/);
+rows=(D[V[v][1]]||[]).filter(r=>Object.entries(F).every(([k,x])=>!x||String(r[k]??'')===x)&&q.every(w=>r._s.includes(w)));page=0;draw()}
+function draw(){const c=V[v][2].split(' '),m=Math.max(1,Math.ceil(rows.length/50));
+$('#t').innerHTML='<thead><tr>'+c.map(k=>'<th>'+lab(k)+'</th>').join('')+'</tr></thead><tbody>'+rows.slice(page*50,page*50+50).map((r,i)=>'<tr tabindex="0" data-i="'+(page*50+i)+'">'+c.map(k=>'<td>'+esc(fmt(r[k]??''))+'</td>').join('')+'</tr>').join('')+'</tbody>';
+$('#n').textContent=rows.length+' records. Click a row to see its details.';$('#pg').textContent='Page '+(page+1)+' of '+m;$('#p').disabled=!page;$('#x').disabled=page>=m-1}
+function detail(r){$('#d').innerHTML='<form method="dialog"><button>Close</button></form><dl>'+Object.entries(r).filter(([k,x])=>!['_s','id','foremanId','logId','requestedById'].includes(k)&&x!=null&&x!=='').map(([k,x])=>'<dt>'+lab(k)+'</dt><dd>'+(String(x).startsWith('data:image/')?'<img alt="" src="'+esc(x)+'">':esc(fmt(x)))+'</dd>').join('')+'</dl>';$('#d').showModal()}
+$('#nav').onclick=e=>{if(e.target.dataset.v){v=+e.target.dataset.v;F={};$('#q').value='';options();filter()}};
+$('#q').oninput=()=>filter();$('#f').onchange=e=>{F[e.target.dataset.k]=e.target.value;filter()};
+$('#t').onclick=e=>{const t=e.target.closest('tr[data-i]');t&&detail(rows[t.dataset.i])};$('#t').onkeydown=e=>e.key=='Enter'&&e.target.click();
+$('#p').onclick=()=>{page--;draw()};$('#x').onclick=()=>{page++;draw()};$('#up').onclick=update;
+$('#save').onclick=async()=>{let h=$('#host').value.trim().replace(/\/+$/,'');if(h&&!/^https?:\/\//.test(h))h='http://'+h;cfg={host:h,key:$('#key').value.trim()};$('#host').value=h;try{await store('cfg',cfg)}catch(e){}$('#set').open=false;update()};
+(async()=>{options();try{cfg=await store('cfg')||{};const s=await store('data');if(s){at=s.at;load(s.d)}}catch(e){}
+$('#host').value=cfg.host||'';$('#key').value=cfg.key||'';update();setInterval(update,300000);addEventListener('online',update)})();
+</script></body></html>
