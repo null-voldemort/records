@@ -1,26 +1,28 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pace IT records</title><style>
-:root{color-scheme:light;--bg:#f6f7fb;--card:#fff;--fg:#1b1f3b;--mu:#636985;--ln:#e2e4ef;--ac:#3b3fb6;--on:#fff}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#11121c;--card:#1a1c2a;--fg:#e8e9f5;--mu:#9da1bd;--ln:#2d3044;--ac:#9ea2ff;--on:#11121c}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,"Noto Sans Bengali",sans-serif;display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
-header{background:var(--card);border-right:1px solid var(--ln);padding:18px 12px}h1{font-size:19px;margin:0 8px 16px;color:var(--ac)}
-nav{display:flex;flex-direction:column;gap:2px}button,input,select{font:inherit;padding:8px 12px;border:1px solid var(--ln);border-radius:8px;background:var(--card);color:var(--fg)}
-button{cursor:pointer}button:disabled{opacity:.4;cursor:default}:focus-visible{outline:2px solid var(--ac)}
-nav button{border:0;text-align:left;display:flex;justify-content:space-between}nav button[aria-current]{background:var(--ac);color:var(--on);font-weight:600}
-main{padding:18px 22px}.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--mu)}#st{flex:1}
-#set input{margin:4px 0;max-width:100%}summary{cursor:pointer;color:var(--mu);margin:8px 0}
-#q{width:100%;font-size:17px;padding:12px 14px;margin:6px 0 8px}#f{display:flex;gap:8px;flex-wrap:wrap}select{max-width:220px}
-.w{overflow:auto;background:var(--card);border:1px solid var(--ln);border-radius:10px;margin:8px 0}table{border-collapse:collapse;width:100%}
-th,td{padding:9px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--ln)}th{color:var(--mu);font-weight:600;white-space:nowrap}
-tbody tr{cursor:pointer}tbody tr:hover{background:var(--bg)}
-dialog{width:min(640px,94vw);max-height:88vh;background:var(--card);color:var(--fg);border:1px solid var(--ln);border-radius:12px}
-dl{display:grid;grid-template-columns:150px 1fr;gap:6px 14px}dt{color:var(--mu)}dd{margin:0;overflow-wrap:anywhere}dd img{max-width:180px}
-@media(max-width:700px){body{display:block}header{border:0;padding:12px}nav{flex-direction:row;overflow:auto}nav button{white-space:nowrap;gap:8px}main{padding:12px}dl{grid-template-columns:1fr}}
-</style></head><body>
-<header><h1>Pace IT records</h1><nav id="nav"></nav></header><main>
-<details id="set"><summary>Connection settings</summary><p><input id="host" placeholder="http://192.168.1.20:4000" aria-label="Server address" size="32"> <input id="key" type="password" placeholder="API key" aria-label="API key" size="32"> <button id="save">Save and update</button></p></details>
-<p class="top"><span id="st" role="status"></span><button id="up">Update records</button><button id="app">Check for app update</button></p>
-<div id="bar"><input id="q" type="search" placeholder="Search name, EDC, phone, MAC, serial…" aria-label="Search"><span id="f"></span></div>
-<p id="n"></p><div class="w"><table id="t"></table></div><p><button id="p">Previous</button> <span id="pg"></span> <button id="x">Next</button></p></main><dialog id="d"></dialog><script>
+:root{color-scheme:light;--bg:#fff;--al:#f2f3f9;--fg:#181b33;--mu:#575d7a;--ln:#d9dbe8;--ac:#3b3fb6;--on:#fff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#14151f;--al:#1d1f2d;--fg:#ececf7;--mu:#a5a9c4;--ln:#32354a;--ac:#9ea2ff;--on:#14151f}}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,"Noto Sans Bengali",sans-serif}
+button,input,select{font:inherit;padding:5px 10px;border:1px solid var(--ln);border-radius:6px;background:var(--bg);color:var(--fg)}
+button{cursor:pointer}button:disabled{opacity:.4}:focus-visible{outline:2px solid var(--ac)}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;background:var(--al);border-bottom:1px solid var(--ln)}
+nav{display:flex;flex-wrap:wrap;gap:2px;flex:1}nav button{border:0;background:none}nav button span{margin-right:6px}nav button[aria-current]{background:var(--ac);color:var(--on)}
+#gear{font-size:20px;line-height:1;padding:5px 9px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px}#q{flex:1;min-width:220px}#f{display:flex;flex-wrap:wrap;gap:6px}select{max-width:170px}
+.w{flex:1;min-height:200px;overflow:auto;border-block:1px solid var(--ln)}table{border-collapse:collapse;width:100%}
+th,td{padding:6px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--ln)}th{position:sticky;top:0;background:var(--al);color:var(--mu)}
+tbody tr{cursor:pointer}tbody tr:nth-child(even),tbody tr:hover{background:var(--al)}
+footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 10px;color:var(--mu);font-size:14px}#st{flex:1}
+dialog{width:min(620px,96vw);max-height:92vh;background:var(--bg);color:var(--fg);border:1px solid var(--ln);border-radius:10px}
+#set label{display:block;margin:10px 0}#set input{display:block;width:100%}#set p{display:flex;gap:8px;flex-wrap:wrap}
+dl{display:grid;grid-template-columns:140px 1fr;gap:5px 12px}dt{color:var(--mu)}dd{margin:0;overflow-wrap:anywhere}dd img{max-width:160px}
+</style></head><body><header><nav id="nav" aria-label="Sections"></nav><button id="up">Update records</button><button id="gear" aria-label="Settings" title="Settings">⚙</button></header>
+<div class="tools"><input id="q" type="search" placeholder="Search name, EDC, phone, MAC, serial…" aria-label="Search"><span id="f"></span></div>
+<div class="w"><table id="t"></table></div>
+<footer><span id="n"></span><span id="st" role="status"></span><button id="p">Previous</button><span id="pg"></span><button id="x">Next</button></footer>
+<dialog id="d"></dialog>
+<dialog id="set"><h2>Settings</h2><label>Server address<input id="host" placeholder="http://192.168.1.20:4000"></label><label>API key<input id="key" type="password"></label>
+<p><button id="save">Save and update</button><button id="app">Check for app update</button><button id="shut">Close</button></p></dialog>
+<script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s).toLowerCase().replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c));
@@ -40,7 +42,7 @@ function load(d){const live=new Set(d.logs.map(l=>String(l.edcNo)));
 for(const t of d.targets){t.connection=live.has(String(t.edc))?'In connections':'Not yet';for(const g of d.tags)if(String(g.edc)==String(t.edc))t[g.kind]=[g.foremanName,g.taggedOn,g.stage,g.note].filter(Boolean).join(', ')}
 delete d.approvals;
 D=d;options();filter()}
-async function update(){if(busy)return;if(!cfg.host||!cfg.key){$('#set').open=true;return status('Enter the server address and API key.')}
+async function update(){if(busy)return;if(!cfg.host||!cfg.key){$('#set').open||$('#set').showModal();return status('Enter the server address and API key.')}
 busy=true;status('Updating…');
 try{const r=await fetch(cfg.host+'/api/viewer/data',{headers:{Authorization:'Bearer '+cfg.key},signal:AbortSignal.timeout(60000)});
 if(r.status==401)status('The API key was refused.');else if(!r.ok)status('The server answered with error '+r.status+'.');
@@ -53,13 +55,13 @@ function filter(keep){const q=norm($('#q').value).split(/\s+/);
 rows=(D[V[v][1]]||[]).filter(r=>Object.entries(F).every(([k,x])=>!x||String(r[k]??'')===x)&&q.every(w=>!w||text(r).includes(w)));page=0;draw()}
 function draw(){const c=V[v][2].split(' '),m=Math.max(1,Math.ceil(rows.length/50));
 $('#t').innerHTML='<thead><tr>'+c.map(k=>'<th>'+lab(k)+'</th>').join('')+'</tr></thead><tbody>'+rows.slice(page*50,page*50+50).map((r,i)=>'<tr tabindex="0" data-i="'+(page*50+i)+'">'+c.map(k=>'<td>'+esc(fmt(r[k]??''))+'</td>').join('')+'</tr>').join('')+'</tbody>';
-$('#n').textContent=rows.length+' records. Click a row to see its details.';$('#pg').textContent='Page '+(page+1)+' of '+m;$('#p').disabled=!page;$('#x').disabled=page>=m-1}
+$('#n').textContent=rows.length+' records. ';$('#pg').textContent='Page '+(page+1)+' of '+m;$('#p').disabled=!page;$('#x').disabled=page>=m-1}
 function detail(r){$('#d').innerHTML='<form method="dialog"><button>Close</button></form><dl>'+Object.entries(r).filter(([k,x])=>!['_s','id','foremanId','logId','requestedById'].includes(k)&&x!=null&&x!=='').map(([k,x])=>'<dt>'+lab(k)+'</dt><dd>'+(String(x).startsWith('data:image/')?'<img alt="" src="'+esc(x)+'">':esc(fmt(x)))+'</dd>').join('')+'</dl>';$('#d').showModal()}
 $('#nav').onclick=e=>{if(e.target.dataset.v){v=+e.target.dataset.v;F={};$('#q').value='';options();filter()}};
 let timer;$('#q').oninput=()=>{clearTimeout(timer);timer=setTimeout(filter,150)};$('#f').onchange=e=>{F[e.target.dataset.k]=e.target.value;filter()};
 $('#t').onclick=e=>{const t=e.target.closest('tr[data-i]');t&&detail(rows[t.dataset.i])};$('#t').onkeydown=e=>e.key=='Enter'&&e.target.click();
-$('#p').onclick=()=>{page--;draw()};$('#x').onclick=()=>{page++;draw()};$('#up').onclick=update;
-$('#save').onclick=async()=>{let h=$('#host').value.trim().replace(/\/+$/,'');if(h&&!/^https?:\/\//.test(h))h='http://'+h;cfg={host:h,key:$('#key').value.trim()};$('#host').value=h;try{await store('cfg',cfg)}catch(e){}$('#set').open=false;update()};
+$('#p').onclick=()=>{page--;draw()};$('#x').onclick=()=>{page++;draw()};$('#up').onclick=update;$('#gear').onclick=()=>$('#set').showModal();$('#shut').onclick=()=>$('#set').close();
+$('#save').onclick=async()=>{let h=$('#host').value.trim().replace(/\/+$/,'');if(h&&!/^https?:\/\//.test(h))h='http://'+h;cfg={host:h,key:$('#key').value.trim()};$('#host').value=h;try{await store('cfg',cfg)}catch(e){}$('#set').close();update()};
 (async()=>{options();try{cfg=await store('cfg')||{};const s=await store('data');if(s){at=s.at;load(s.d)}}catch(e){}
 $('#host').value=cfg.host||'';$('#key').value=cfg.key||'';update();setInterval(update,300000);addEventListener('online',update)})();
 
