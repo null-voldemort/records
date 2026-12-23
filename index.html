@@ -20,9 +20,16 @@ dl{display:grid;grid-template-columns:140px 1fr;gap:5px 12px}dt{color:var(--mu)}
 <div class="w"><table id="t"></table></div>
 <footer><span id="n"></span><span id="st" role="status"></span><button id="p">Previous</button><span id="pg"></span><button id="x">Next</button></footer>
 <dialog id="d"></dialog>
-<dialog id="set"><h2>Settings</h2><label>Server address<input id="host" placeholder="http://192.168.1.20:4000"></label><label>API key<input id="key" type="password"></label>
+<dialog id="set"><button id="x2" aria-label="Close settings" style="float:right">✕</button><h2>Settings</h2><label>Server address<input id="host" placeholder="http://192.168.1.20:4000"></label><label>API key<input id="key" type="password"></label>
 <p><button id="save">Save and update</button><button id="app">Check for app update</button><button id="shut">Close</button></p></dialog>
 <script>
+// The launcher checks GitHub's raw link, which can lag behind by a few minutes and put an old copy back.
+// Send that check to the same fresh source the update button uses.
+if(!window.realFetch){window.realFetch=window.fetch.bind(window);
+const RAW='https://raw.githubusercontent.com/null-voldemort/records/main/index.html';
+window.fetch=async(u,o)=>{if(u!==RAW)return realFetch(u,o);
+try{const r=await realFetch('https://api.github.com/repos/null-voldemort/records/contents/index.html?ref=main',{...o,headers:{Accept:'application/vnd.github.raw+json'}});if(r.ok)return r}catch(e){}
+return realFetch(u,o)}}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s).toLowerCase().replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c));
@@ -32,7 +39,7 @@ const V=[['Connections','logs','logNo edcNo customerName upazila status foremanN
 ['All institutes','targets','edc name upazila category connection','upazila category connection'],
 ['Foremen','foremen','name area phone','area'],
 ['Recent activity','activity','at by action customer detail','by action']];
-let D={},v=0,page=0,rows=[],F={},busy=false;
+let D={},v=0,page=0,rows=[],F={};
 const idb=new Promise((ok,no)=>{const r=indexedDB.open('paceit-viewer',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const store=async(k,val)=>{const db=await idb;return new Promise((ok,no)=>{const t=db.transaction('s','readwrite'),r=val===undefined?t.objectStore('s').get(k):t.objectStore('s').put(val,k);t.oncomplete=()=>ok(r.result);t.onerror=()=>no(t.error)})};
 let cfg={},at=null;
@@ -42,12 +49,12 @@ function load(d){const live=new Set(d.logs.map(l=>String(l.edcNo)));
 for(const t of d.targets){t.connection=live.has(String(t.edc))?'In connections':'Not yet';for(const g of d.tags)if(String(g.edc)==String(t.edc))t[g.kind]=[g.foremanName,g.taggedOn,g.stage,g.note].filter(Boolean).join(', ')}
 delete d.approvals;
 D=d;options();filter()}
-async function update(){if(busy)return;if(!cfg.host||!cfg.key){$('#set').open||$('#set').showModal();return status('Enter the server address and API key.')}
-busy=true;status('Updating…');
-try{const r=await fetch(cfg.host+'/api/viewer/data',{headers:{Authorization:'Bearer '+cfg.key},signal:AbortSignal.timeout(60000)});
+let ctl;async function update(){if(!cfg.host||!cfg.key){return status('Enter the server address and API key.')}
+ctl?.abort();const me=ctl=new AbortController(),limit=setTimeout(()=>me.abort(),30000),u=$('#up');u.textContent='Updating…';u.disabled=true;status('Updating…');
+try{const r=await fetch(cfg.host+'/api/viewer/data',{headers:{Authorization:'Bearer '+cfg.key},signal:me.signal});
 if(r.status==401)status('The API key was refused.');else if(!r.ok)status('The server answered with error '+r.status+'.');
 else{const d=await r.json();at=Date.now();load(d);status('Up to date.');await store('data',{d:await r_copy(d),at})}}
-catch(e){status('Cannot reach the server.')}busy=false}
+catch(e){if(me===ctl)status('Cannot reach the server.')}clearTimeout(limit);if(me===ctl){u.textContent='Update records';u.disabled=false}}
 const r_copy=async d=>JSON.parse(JSON.stringify(d,(k,x)=>k=='_s'?undefined:x));
 function options(){$('#nav').innerHTML=V.map((a,i)=>'<button data-v="'+i+'"'+(i==v?' aria-current="page"':'')+'>'+'<span>'+a[0]+'</span>'+(D[a[1]]||[]).length+'</button>').join('');
 $('#f').innerHTML=V[v][3].split(' ').map(k=>'<select data-k="'+k+'" aria-label="'+lab(k)+'"><option value="">'+lab(k)+': all</option>'+[...new Set((D[V[v][1]]||[]).map(r=>String(r[k]??'')).filter(Boolean))].sort().map(x=>'<option'+(F[k]==x?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>').join(' ')}
@@ -57,14 +64,17 @@ function draw(){const c=V[v][2].split(' '),m=Math.max(1,Math.ceil(rows.length/50
 $('#t').innerHTML='<thead><tr>'+c.map(k=>'<th>'+lab(k)+'</th>').join('')+'</tr></thead><tbody>'+rows.slice(page*50,page*50+50).map((r,i)=>'<tr tabindex="0" data-i="'+(page*50+i)+'">'+c.map(k=>'<td>'+esc(fmt(r[k]??''))+'</td>').join('')+'</tr>').join('')+'</tbody>';
 $('#n').textContent=rows.length+' records. ';$('#pg').textContent='Page '+(page+1)+' of '+m;$('#p').disabled=!page;$('#x').disabled=page>=m-1}
 function detail(r){$('#d').innerHTML='<form method="dialog"><button>Close</button></form><dl>'+Object.entries(r).filter(([k,x])=>!['_s','id','foremanId','logId','requestedById'].includes(k)&&x!=null&&x!=='').map(([k,x])=>'<dt>'+lab(k)+'</dt><dd>'+(String(x).startsWith('data:image/')?'<img alt="" src="'+esc(x)+'">':esc(fmt(x)))+'</dd>').join('')+'</dl>';$('#d').showModal()}
-$('#nav').onclick=e=>{if(e.target.dataset.v){v=+e.target.dataset.v;F={};$('#q').value='';options();filter()}};
+$('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b){v=+b.dataset.v;F={};$('#q').value='';options();filter()}};
 let timer;$('#q').oninput=()=>{clearTimeout(timer);timer=setTimeout(filter,150)};$('#f').onchange=e=>{F[e.target.dataset.k]=e.target.value;filter()};
 $('#t').onclick=e=>{const t=e.target.closest('tr[data-i]');t&&detail(rows[t.dataset.i])};$('#t').onkeydown=e=>e.key=='Enter'&&e.target.click();
-$('#p').onclick=()=>{page--;draw()};$('#x').onclick=()=>{page++;draw()};$('#up').onclick=update;$('#gear').onclick=()=>$('#set').showModal();$('#shut').onclick=()=>$('#set').close();
+$('#p').onclick=()=>{page--;draw()};$('#x').onclick=()=>{page++;draw()};$('#up').onclick=update;$('#gear').onclick=()=>$('#set').showModal();$('#shut').onclick=$('#x2').onclick=()=>$('#set').close();for(const d of [$('#set'),$('#d')])d.onclick=e=>{if(e.target===d)d.close()};
 $('#save').onclick=async()=>{let h=$('#host').value.trim().replace(/\/+$/,'');if(h&&!/^https?:\/\//.test(h))h='http://'+h;cfg={host:h,key:$('#key').value.trim()};$('#host').value=h;try{await store('cfg',cfg)}catch(e){}$('#set').close();update()};
 (async()=>{options();try{cfg=await store('cfg')||{};const s=await store('data');if(s){at=s.at;load(s.d)}}catch(e){}
-$('#host').value=cfg.host||'';$('#key').value=cfg.key||'';update();setInterval(update,300000);addEventListener('online',update)})();
+if(!cfg.host||!cfg.key)$('#set').showModal();$('#host').value=cfg.host||'';$('#key').value=cfg.key||'';update();setInterval(update,300000);addEventListener('online',update)})();
 
+// The copy this window opened with, read before the launcher's own check can replace it
+const onScreen=new Promise(ok=>{const r=indexedDB.open('paceit-launcher',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onerror=()=>ok();
+r.onsuccess=()=>{const q=r.result.transaction('s').objectStore('s').get('page');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()}});
 $('#app').onclick=async()=>{const b=$('#app');b.disabled=true;b.textContent='Checking…';
 const get=async(u,h)=>{const r=await fetch(u,{headers:h,cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw 0;return r.text()};
 try{let t;try{t=await get('https://api.github.com/repos/null-voldemort/records/contents/index.html?ref=main',{Accept:'application/vnd.github.raw+json'})}
@@ -72,7 +82,7 @@ catch(e){t=await get('https://raw.githubusercontent.com/null-voldemort/records/m
 if(!t.includes('paceit-viewer')||!t.trim().endsWith('</html>'))throw 0;
 const db=await new Promise((ok,no)=>{const r=indexedDB.open('paceit-launcher',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const run=(m,f)=>new Promise((ok,no)=>{const x=db.transaction('s',m),r=f(x.objectStore('s'));x.oncomplete=()=>ok(r.result);x.onerror=()=>no(x.error)});
-if(await run('readonly',o=>o.get('page'))===t)b.textContent='You have the latest version';
+if(await onScreen===t)b.textContent='You have the latest version';
 else{await run('readwrite',o=>o.put(t,'page'));return location.reload()}}
 catch(e){b.textContent='Could not check. Try again when online'}b.disabled=false};
 // an earlier launcher adds its own copy of this button
