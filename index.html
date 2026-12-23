@@ -1,6 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pace IT records</title><style>
 :root{color-scheme:light;--bg:#fff;--al:#f2f3f9;--fg:#181b33;--mu:#575d7a;--ln:#d9dbe8;--ac:#3b3fb6;--on:#fff}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#14151f;--al:#1d1f2d;--fg:#ececf7;--mu:#a5a9c4;--ln:#32354a;--ac:#9ea2ff;--on:#14151f}}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#14151f;--al:#1d1f2d;--fg:#ececf7;--mu:#a5a9c4;--ln:#32354a;--ac:#9ea2ff;--on:#14151f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#14151f;--al:#1d1f2d;--fg:#ececf7;--mu:#a5a9c4;--ln:#32354a;--ac:#9ea2ff;--on:#14151f}
+#pad textarea{display:block;width:100%;height:55vh;margin:8px 0;padding:10px;font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--ln);border-radius:6px}
 *{box-sizing:border-box}html,body{height:100%}body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,"Noto Sans Bengali",sans-serif}
 button,input,select{font:inherit;padding:5px 10px;border:1px solid var(--ln);border-radius:6px;background:var(--bg);color:var(--fg)}
 button{cursor:pointer}button:disabled{opacity:.4}:focus-visible{outline:2px solid var(--ac)}
@@ -15,11 +17,12 @@ footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 10px;c
 dialog{width:min(620px,96vw);max-height:92vh;background:var(--bg);color:var(--fg);border:1px solid var(--ln);border-radius:10px}
 #set label{display:block;margin:10px 0}#set input{display:block;width:100%}#set p{display:flex;gap:8px;flex-wrap:wrap}
 dl{display:grid;grid-template-columns:140px 1fr;gap:5px 12px}dt{color:var(--mu)}dd{margin:0;overflow-wrap:anywhere}dd img{max-width:160px}
-</style></head><body><header><nav id="nav" aria-label="Sections"></nav><button id="up">Update records</button><button id="gear" aria-label="Settings" title="Settings">⚙</button></header>
+</style></head><body><header><nav id="nav" aria-label="Sections"></nav><button id="up">Update records</button><button id="note" aria-label="Notes" title="Notes">📝</button><button id="theme" aria-label="Change theme" title="Change theme">🌓</button><button id="gear" aria-label="Settings" title="Settings">⚙</button></header>
 <div class="tools"><input id="q" type="search" placeholder="Search name, EDC, phone, MAC, serial…" aria-label="Search"><span id="f"></span></div>
 <div class="w"><table id="t"></table></div>
 <footer><span id="n"></span><span id="st" role="status"></span><button id="p">Previous</button><span id="pg"></span><button id="x">Next</button></footer>
 <dialog id="d"></dialog>
+<dialog id="pad"><button id="x3" aria-label="Close notes" style="float:right">✕</button><h2>Notes</h2><textarea id="memo" aria-label="Notes" placeholder="Write here…"></textarea><small id="ns">Saved on this computer only.</small></dialog>
 <dialog id="set"><button id="x2" aria-label="Close settings" style="float:right">✕</button><h2>Settings</h2><label>Server address<input id="host" placeholder="http://192.168.1.20:4000"></label><label>API key<input id="key" type="password"></label>
 <p><button id="save">Save and update</button><button id="app">Check for app update</button><button id="shut">Close</button></p></dialog>
 <script>
@@ -61,13 +64,18 @@ $('#f').innerHTML=V[v][3].split(' ').map(k=>'<select data-k="'+k+'" aria-label="
 function filter(keep){const q=norm($('#q').value).split(/\s+/);
 rows=(D[V[v][1]]||[]).filter(r=>Object.entries(F).every(([k,x])=>!x||String(r[k]??'')===x)&&q.every(w=>!w||text(r).includes(w)));page=0;draw()}
 function draw(){const c=V[v][2].split(' '),m=Math.max(1,Math.ceil(rows.length/50));
-$('#t').innerHTML='<thead><tr>'+c.map(k=>'<th>'+lab(k)+'</th>').join('')+'</tr></thead><tbody>'+rows.slice(page*50,page*50+50).map((r,i)=>'<tr tabindex="0" data-i="'+(page*50+i)+'">'+c.map(k=>'<td>'+esc(fmt(r[k]??''))+'</td>').join('')+'</tr>').join('')+'</tbody>';
+$('#t').innerHTML='<thead><tr>'+'<th>#</th>'+c.map(k=>'<th>'+lab(k)+'</th>').join('')+'</tr></thead><tbody>'+rows.slice(page*50,page*50+50).map((r,i)=>'<tr tabindex="0" data-i="'+(page*50+i)+'"><td>'+(page*50+i+1)+'</td>'+c.map(k=>'<td>'+esc(fmt(r[k]??''))+'</td>').join('')+'</tr>').join('')+'</tbody>';
 $('#n').textContent=rows.length+' records. ';$('#pg').textContent='Page '+(page+1)+' of '+m;$('#p').disabled=!page;$('#x').disabled=page>=m-1}
 function detail(r){$('#d').innerHTML='<form method="dialog"><button>Close</button></form><dl>'+Object.entries(r).filter(([k,x])=>!['_s','id','foremanId','logId','requestedById'].includes(k)&&x!=null&&x!=='').map(([k,x])=>'<dt>'+lab(k)+'</dt><dd>'+(String(x).startsWith('data:image/')?'<img alt="" src="'+esc(x)+'">':esc(fmt(x)))+'</dd>').join('')+'</dl>';$('#d').showModal()}
 $('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b){v=+b.dataset.v;F={};$('#q').value='';options();filter()}};
 let timer;$('#q').oninput=()=>{clearTimeout(timer);timer=setTimeout(filter,150)};$('#f').onchange=e=>{F[e.target.dataset.k]=e.target.value;filter()};
 $('#t').onclick=e=>{const t=e.target.closest('tr[data-i]');t&&detail(rows[t.dataset.i])};$('#t').onkeydown=e=>e.key=='Enter'&&e.target.click();
-$('#p').onclick=()=>{page--;draw()};$('#x').onclick=()=>{page++;draw()};$('#up').onclick=update;$('#gear').onclick=()=>$('#set').showModal();$('#shut').onclick=$('#x2').onclick=()=>$('#set').close();for(const d of [$('#set'),$('#d')])d.onclick=e=>{if(e.target===d)d.close()};
+$('#p').onclick=()=>{page--;draw()};$('#x').onclick=()=>{page++;draw()};$('#up').onclick=update;
+const root=document.documentElement;try{root.dataset.theme=localStorage.getItem('theme')||''}catch(e){}
+$('#theme').onclick=()=>{const dark=root.dataset.theme?root.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;root.dataset.theme=dark?'light':'dark';try{localStorage.setItem('theme',root.dataset.theme)}catch(e){}};
+$('#note').onclick=async()=>{const m=$('#memo');try{m.value=await store('notes')||'';m.disabled=false}catch(e){m.disabled=true;$('#ns').textContent='Notes cannot be saved in this browser.'}$('#pad').showModal()};
+$('#memo').oninput=()=>store('notes',$('#memo').value).then(()=>$('#ns').textContent='Saved on this computer only.',()=>$('#ns').textContent='Could not save.');
+$('#x3').onclick=()=>$('#pad').close();$('#gear').onclick=()=>$('#set').showModal();$('#shut').onclick=$('#x2').onclick=()=>$('#set').close();for(const d of [$('#set'),$('#d'),$('#pad')])d.onclick=e=>{if(e.target===d)d.close()};
 $('#save').onclick=async()=>{let h=$('#host').value.trim().replace(/\/+$/,'');if(h&&!/^https?:\/\//.test(h))h='http://'+h;cfg={host:h,key:$('#key').value.trim()};$('#host').value=h;try{await store('cfg',cfg)}catch(e){}$('#set').close();update()};
 (async()=>{options();try{cfg=await store('cfg')||{};const s=await store('data');if(s){at=s.at;load(s.d)}}catch(e){}
 if(!cfg.host||!cfg.key)$('#set').showModal();$('#host').value=cfg.host||'';$('#key').value=cfg.key||'';update();setInterval(update,300000);addEventListener('online',update)})();
