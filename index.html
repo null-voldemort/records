@@ -41,7 +41,8 @@ dl{display:block}dd{margin-bottom:10px}dd img{max-width:100%}dialog form{positio
 <dialog id="d"></dialog>
 <dialog id="pad"><button id="x3" aria-label="Close notes" style="float:right">✕</button><h2>Notes</h2>
 <div class="nb"><aside><button id="new">+ New note</button><div id="list"></div></aside><div><textarea id="memo" aria-label="Note text" placeholder="The first line becomes the note’s name"></textarea><small id="ns"></small> <button id="del">Delete note</button></div></div></dialog>
-<dialog id="set"><button id="x2" aria-label="Close settings" style="float:right">✕</button><h2>Settings</h2><label>Server address<input id="host" placeholder="http://192.168.1.20:4000"></label><label>API key<input id="key" type="password"></label>
+<dialog id="set"><button id="x2" aria-label="Close settings" style="float:right">✕</button><h2>Settings</h2><label>Server address<input id="host" placeholder="http://192.168.1.20:4000"></label><label>API key<input id="key" type="password" autocomplete="off"></label>
+<p><button id="see">Show key</button><button id="copy">Copy key</button><small id="ks" role="status"></small></p>
 <p><button id="save">Save and update</button><button id="app">Check for app update</button><button id="shut">Close</button></p></dialog>
 <script>
 // The launcher checks GitHub's raw link, which can lag behind by a few minutes and put an old copy back.
@@ -102,6 +103,11 @@ $('#new').onclick=()=>{notes.unshift('');openNote(0);keep();$('#memo').focus()};
 $('#memo').oninput=()=>{notes[cur]=$('#memo').value;listNotes();keep()};
 $('#del').onclick=()=>{if(!armed){armed=true;$('#del').textContent='Click again to delete';return}notes.splice(cur,1);if(!notes.length)notes=[''];openNote(0);keep()};
 $('#x3').onclick=()=>$('#pad').close();$('#gear').onclick=()=>$('#set').showModal();$('#shut').onclick=$('#x2').onclick=()=>$('#set').close();for(const d of [$('#set'),$('#d'),$('#pad')])d.onclick=e=>{if(e.target===d)d.close()};
+$('#see').onclick=()=>{const k=$('#key'),hid=k.type=='password';k.type=hid?'text':'password';$('#see').textContent=hid?'Hide key':'Show key'};
+$('#copy').onclick=async()=>{const k=$('#key');if(!k.value)return $('#ks').textContent='No key saved here.';let ok=true;
+try{await navigator.clipboard.writeText(k.value)}catch(e){const t=k.type;k.type='text';k.select();ok=document.execCommand('copy');k.type=t}
+$('#ks').textContent=ok?'Copied.':'Could not copy. Tap Show key and copy it by hand.'};
+$('#set').onclose=()=>{$('#key').type='password';$('#see').textContent='Show key';$('#ks').textContent=''};
 $('#save').onclick=async()=>{let h=$('#host').value.trim().replace(/\/+$/,'');if(h&&!/^https?:\/\//.test(h))h='http://'+h;cfg={host:h,key:$('#key').value.trim()};$('#host').value=h;try{await store('cfg',cfg)}catch(e){}$('#set').close();update()};
 $('#off').onclick=()=>{if(!at)return status('Update records first.');
 const c=root.cloneNode(true);c.removeAttribute('data-theme');
